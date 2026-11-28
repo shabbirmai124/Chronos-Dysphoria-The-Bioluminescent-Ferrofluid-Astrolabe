@@ -1,0 +1,267 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #03050a;
+  --surface-hud: rgba(9, 13, 23, 0.88);
+  --surface-elevated: rgba(15, 22, 37, 0.92);
+  --border-hairline: rgba(196, 218, 245, 0.14);
+  --border-active: rgba(255, 210, 125, 0.58);
+  --gold: #ffd27d;
+  --cyan: #22d3ee;
+  --rose: #fb5aa4;
+  --text-main: #edf4fc;
+  --text-muted: #8ea6c2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+#canvas-mount {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+#canvas-mount canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#canvas-mount canvas:active {
+  cursor: grabbing;
+}
+
+/* Solid translucent HUD surfaces (zero backdrop-filter over WebGL for peak performance) */
+.hud-surface {
+  background: var(--surface-hud);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+}
+
+/* Explicitly visible startup telemetry & title card */
+#telemetry-bar {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  display: flex;
+  opacity: 1;
+  visibility: visible;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  z-index: 20;
+  pointer-events: none;
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease;
+}
+
+#title-card {
+  position: fixed;
+  bottom: 20px;
+  left: 24px;
+  display: block;
+  opacity: 1;
+  visibility: visible;
+  padding: 14px 18px;
+  border-radius: 10px;
+  z-index: 20;
+  pointer-events: none;
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease;
+}
+
+#top-actions {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 25;
+}
+
+/* Unified bottom-right / bottom-center collapsible control dock */
+#control-dock-wrap {
+  position: fixed;
+  bottom: 20px;
+  right: 24px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 48px));
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease;
+}
+
+#control-dock-panel {
+  border-radius: 12px;
+  padding: 12px 14px;
+  width: min(492px, calc(100vw - 48px));
+  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom right;
+}
+
+#control-dock-panel.dock-collapsed {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.98);
+  display: none;
+}
+
+/* Cinema mode toggled ONLY when user presses [H] or clicks HUD [H] */
+body[data-hud="hidden"] #telemetry-bar,
+body[data-hud="hidden"] #title-card,
+body[data-hud="hidden"] #control-dock-wrap {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(8px);
+}
+
+body[data-hud="hidden"] #top-actions {
+  opacity: 0.55;
+}
+
+body[data-hud="hidden"] #top-actions:hover {
+  opacity: 1;
+}
+
+/* Interactive controls */
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--surface-hud);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.hud-btn:hover {
+  background: var(--surface-elevated);
+  border-color: rgba(255, 210, 125, 0.45);
+  color: #ffffff;
+}
+
+.hud-btn:active {
+  transform: scale(0.97);
+}
+
+.hud-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.hud-btn.is-active {
+  background: rgba(255, 210, 125, 0.16);
+  border-color: var(--border-active);
+  color: #fff8e7;
+}
+
+.hud-btn-primary {
+  background: rgba(255, 210, 125, 0.18);
+  border-color: rgba(255, 210, 125, 0.55);
+  color: #fff6e0;
+}
+
+.hud-btn-primary:hover {
+  background: rgba(255, 210, 125, 0.28);
+  border-color: var(--gold);
+}
+
+/* Precision range sliders */
+input[type='range'].hud-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].hud-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #090d17;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].hud-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+input[type='range'].hud-slider:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+@media (max-width: 960px) {
+  #title-card {
+    bottom: auto;
+    top: 70px;
+    left: 16px;
+    padding: 10px 14px;
+  }
+  #telemetry-bar {
+    top: 14px;
+    left: 16px;
+    gap: 12px;
+    padding: 8px 12px;
+  }
+  #top-actions {
+    top: 14px;
+    right: 16px;
+  }
+  #control-dock-wrap {
+    bottom: 14px;
+    right: 16px;
+    left: 16px;
+    align-items: stretch;
+  }
+  #control-dock-panel {
+    width: 100%;
+  }
+}
